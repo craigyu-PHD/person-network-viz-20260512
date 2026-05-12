@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>國軍基層遭滲透之人物關係網絡互動圖</title>
+  <script src="assets/echarts.min.js"></script>
+  <style>
+    :root {
+      --ink: #eaf2ff;
+      --muted: #9fb2cf;
+      --line: rgba(155, 185, 230, .22);
+      --paper: rgba(8, 18, 36, .84);
+      --panel: rgba(12, 28, 54, .78);
+      --panel2: rgba(5, 14, 31, .92);
+      --cyan: #3da5ff;
+      --red: #ff4d6d;
+      --green: #53d6a2;
+      --amber: #ffb020;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 2%, rgba(61, 165, 255, .24), transparent 24rem),
+        radial-gradient(circle at 88% 9%, rgba(255, 77, 109, .18), transparent 22rem),
+        linear-gradient(180deg, #050b18 0%, #0a1426 42%, #07111f 100%);
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      line-height: 1.55;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .23;
+      background-image:
+        linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: linear-gradient(180deg, #000 0%, transparent 78%);
+    }
+    header {
+      padding: 28px 34px 20px;
+      background: rgba(5, 12, 28, .86);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 12px 40px rgba(0,0,0,.28);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      line-height: 1.25;
+      letter-spacing: 0;
+      text-shadow: 0 0 24px rgba(61, 165, 255, .34);
+    }
+    .subtitle {
+      max-width: 1120px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    nav a, .action-btn, .filter-pill {
+      border: 1px solid rgba(150, 185, 230, .30);
+      background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.035));
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+    }
+    nav a:hover, .action-btn:hover, .filter-pill:hover { border-color: rgba(61,165,255,.70); color: #ffffff; }
+    main {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 24px 24px 72px;
+      position: relative;
+    }
+    .figure {
+      background: linear-gradient(180deg, rgba(11, 26, 51, .92), rgba(7, 18, 36, .92));
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin: 0 0 26px;
+      box-shadow: 0 26px 70px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255,255,255,.06);
+      overflow: hidden;
+    }
+    .figure-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: start;
+      padding: 20px 22px 15px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, rgba(13, 33, 64, .96), rgba(8, 18, 36, .76));
+    }
+    .figure-title {
+      margin: 0 0 6px;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+    .figure-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      max-width: 930px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: flex-end;
+      max-width: 560px;
+    }
+    .filter-pill input {
+      margin: 0 5px 0 0;
+      transform: translateY(1px);
+      accent-color: #ff5f9a;
+    }
+    .chart {
+      width: 100%;
+      height: 700px;
+      background:
+        radial-gradient(circle at 50% 44%, rgba(61, 165, 255, .10), transparent 28rem),
+        linear-gradient(180deg, rgba(4, 12, 28, .98), rgba(5, 14, 31, .98));
+    }
+    .chart.short { height: 500px; }
+    .chart.medium { height: 600px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding: 16px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      padding: 16px;
+    }
+    .subchart {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(7, 18, 36, .92);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .subchart-title {
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.045);
+      color: #dbeafe;
+    }
+    .subchart .chart { height: 410px; }
+    .caption {
+      padding: 0 22px 18px;
+      color: #b8c7df;
+      font-size: 12.5px;
+    }
+    .warn {
+      color: #ffd7df;
+      background: rgba(255, 77, 109, .10);
+      border: 1px solid rgba(255, 77, 109, .36);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      margin: 12px 22px 18px;
+    }
+    @media (max-width: 980px) {
+      header { position: static; }
+      .figure-head { grid-template-columns: 1fr; }
+      .controls { justify-content: flex-start; }
+      .grid-2, .grid-4 { grid-template-columns: 1fr; }
+      .chart { height: 580px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>國軍基層遭滲透之人物關係網絡互動圖</h1>
+    <div class="subtitle">八種圖法分別呈現正式來源邊界、關係分層、招募與資料流向、案件驅動擴張、時間序列、橋接位置、證據來源與局部群集。此版採深色知識圖譜風格、發光邊線與自訂向量節點圖標；真實節點與真實邊均由專案編碼表直接生成。</div>
+    <nav>
+      <a href="#fig1">圖一</a><a href="#fig2">圖二</a><a href="#fig3">圖三</a><a href="#fig4">圖四</a>
+      <a href="#fig5">圖五</a><a href="#fig6">圖六</a><a href="#fig7">圖七</a><a href="#fig8">圖八</a>
+    </nav>
+  </header>
+  <main>
+    <section id="fig1" class="figure">
+      <div class="figure-head">
+        <div>
+          <h2 class="figure-title">圖一：正式來源人物關係互動總覽</h2>
+          <p class="figure-note">仿照《三體》範本的 circular graph，節點顏色代表分析群集，邊色代表關係層；可拖拉、縮放、切換關係層。</p>
+        </div>
+        <div class="controls" id="layerControls"></div>
+      </div>
+      <div id="fig1Chart" class="chart"></div>
+      <p class="caption">本圖作為探索與截圖工作台；張銘哲目前仍為 E0 待補官方來源，不納入正式主網絡。</p>
+    </section>
+
+    <section id="fig2" class="figure">
+      <div class="figure-head">
+        <div>
+          <h2 class="figure-title">圖二：多層關係小倍圖</h2>
+          <p class="figure-note">四格小圖改採「來源端－關係路徑－承接端」欄位邏輯，讓每一層都能看出方向與功能，不再只是把邊切開。</p>
+        </div>
+      </div>
+      <div class="grid-4">
+        <div class="subchart"><div class="subchart-title">案件參與層</div><div id="fig2a" class="chart"></div></div>
+        <div class="subchart"><div class="subchart-title">招募／吸收層</div><div id="fig2b" class="chart"></div></div>
+        <div class="subchart"><div class="subchart-title">資料交付／轉交層</div><div id="fig2c" class="chart"></div></div>
+        <div class="subchart"><div class="subchart-title">職務／組織脈絡層</div><div id="fig2d" class="chart"></div></div>
+      </div>
+      <p class="caption">四格圖分別回答：誰進入案件、誰被吸收、資料往哪裡流、職務或組織提供何種接近性。</p>
+    </section>
+
+    <section id="fig3" class="figure">
+      <div class="figure-head">
+        <div>
+          <h2 class="figure-title">圖三：招募與資料流向路徑圖</h2>
+          <p class="figure-note">以固定欄位的有向 flow graph 呈現實質行為邊，排除單純案件共同出現；適合解釋滲透途徑與資料流向。</p>
+        </div>
+      </div>
+      <div id="fig3Chart" class="chart medium"></div>
+      <p class="caption">線寬與虛實反映目前正式編碼中的信心與關係類型，不代表金額、罪責或行為嚴重程度。</p>
+    </section>
+
+    <section id="fig4" class="figure">
+      <div class="figure-head">
+        <div>
+          <h2 class="figure-title">圖四：案件－人物－組織三模網絡圖</h2>
+          <p class="figure-note">左側為案件，中間為人物，右側為組織／外部行動者，凸顯本研究採判決書驅動的自我中心網絡擴張。</p>
+        </div>
+      </div>
+      <div id="fig4Chart" class="chart"></div>
+      <p class="caption">此圖用來交代納入邊界：節點如何透過案件、職務或外部行動者被納入，而非任意全網掃描。</p>
+    </section>
+
+    <section id="fig5" class="figure">
+      <div class="figure-head">
+        <div>
+          <h2 class="figure-title">圖五：CiteSpace 式時間線聚類圖</h2>
+          <p class="figure-note">橫軸為事件或來源時間，縱軸為分析群集；用時間線呈現案件擴張與關係出現順序。</p>
+        </div>
+      </div>
+      <div id="fig5Chart" class="chart medium"></div>
+      <p class="caption">這是 CiteSpace 視覺語法的轉譯，不表示本資料是文獻共被引網絡。</p>
+    </section>
+
+    <section id="fig6" class="figure">
+      <div class="figure-head">
+        <div>
+          <h2 class="figure-title">圖六：橋接位置與中介中心性圖</h2>
+          <p class="figure-note">以度數與中介中心性定位節點，標示目前正式資料中的橋接位置。</p>
+        </div>
+      </div>
+      <div id="fig6Chart" class="chart short"></div>
+      <div class="warn">中介中心性只表示目前資料中的橋接位置，不得解讀為主謀、指揮層級或罪責高低。</div>
+    </section>
+
+    <section id="fig7" class="figure">
+      <div class="figure-head">
+        <div>
+          <h2 class="figure-title">圖七：證據分級與來源矩陣</h2>
+          <p class="figure-note">以 edge-by-source heatmap 呈現每一條正式關係邊對應的來源與證據層級。</p>
+        </div>
+      </div>
+      <div id="fig7Chart" class="chart"></div>
+      <p class="caption">矩陣用於審查資料邊界與共現誤判風險；白色代表該來源未支撐該邊。</p>
+    </section>
+
+    <section id="fig8" class="figure">
+      <div class="figure-head">
+        <div>
+          <h2 class="figure-title">圖八：局部群集透視圖</h2>
+          <p class="figure-note">改以四個局部群集鏡頭呈現群集結構，直接看出臺北資料交付群、金門吸收群、跨案橋接與背景／待補節點。</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="subchart"><div class="subchart-title">臺北軍訴案：資料交付群集</div><div id="fig8a" class="chart"></div></div>
+        <div class="subchart"><div class="subchart-title">金門邵維強案：吸收群集</div><div id="fig8b" class="chart"></div></div>
+        <div class="subchart"><div class="subchart-title">向德恩：跨案橋接鏡頭</div><div id="fig8c" class="chart"></div></div>
+        <div class="subchart"><div class="subchart-title">背景／待補來源鏡頭</div><div id="fig8d" class="chart"></div></div>
+      </div>
+      <p class="caption">本圖不再使用不易閱讀的局部矩陣，而改用局部群集鏡頭；每個鏡頭只呈現該群集內或與該群集直接相關的已編碼關係。</p>
+    </section>
+  </main>
+  <script>
+  const DATA = {"meta":{"title":"國軍基層遭滲透之人物關係網絡互動圖","generated_date":"2026-05-12","node_count_formal":19,"edge_count_formal":22,"note":"所有真實節點與真實邊均由 coding_tables 直接生成；媒體線索不建立正式邊。"},"nodes":[{"id":"person_001","name":"向德恩","formal_name":"向德恩","node_type":"person","node_type_label":"人物","role_category":"seed_person;military_officer","military_status":"前陸軍上校","organization":"陸軍第八軍團指揮部作戰處","case_ids":["case_002","case_003"],"case_labels":["高雄向德恩案","金門邵維強案"],"source_ids":["src_20260512_004","src_20260512_006","src_20260512_008"],"evidence_tier":"E2","formal":true,"cluster":"向德恩跨案橋接","cluster_index":2,"degree":3.0,"degree_norm":0.7071067811865476,"betweenness":6.0,"betweenness_norm":0.3333333333333333,"layer_counts":{"case_participation":1,"recruitment_or_development":2},"event_year":2019,"coding_note":"官方新聞稿確認為案件被告與被吸收對象；完整判決待補。"},{"id":"person_002","name":"賴重宇","formal_name":"賴重宇","node_type":"person","node_type_label":"人物","role_category":"seed_person;military_nco","military_status":"憲指部211營士官","organization":"憲指部211營","case_ids":["case_001"],"case_labels":["臺北軍訴案"],"source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"cluster":"臺北軍訴3號：資料交付網絡","cluster_index":0,"degree":3.0,"degree_norm":0.7071067811865476,"betweenness":2.167,"betweenness_norm":0.12038888888888888,"layer_counts":{"case_participation":1,"affiliation_or_role":1,"material_transfer_or_intermediary":1},"event_year":2022,"coding_note":"法院新聞稿列為被告。"},{"id":"person_003","name":"陳文豪","formal_name":"陳文豪","node_type":"person","node_type_label":"人物","role_category":"seed_person;military_soldier","military_status":"國防部資通電軍指揮部所屬單位士兵","organization":"國防部資通電軍指揮部所屬單位","case_ids":["case_001"],"case_labels":["臺北軍訴案"],"source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"cluster":"臺北軍訴3號：資料交付網絡","cluster_index":0,"degree":3.0,"degree_norm":0.7071067811865476,"betweenness":7.5,"betweenness_norm":0.4166666666666667,"layer_counts":{"case_participation":1,"affiliation_or_role":1,"material_transfer_or_intermediary":1},"event_year":2022,"coding_note":"法院新聞稿列為被告。"},{"id":"person_004","name":"黎育爾","formal_name":"黎育爾","node_type":"person","node_type_label":"人物","role_category":"seed_person;military_nco","military_status":"憲指部211營士官","organization":"憲指部211營","case_ids":["case_001"],"case_labels":["臺北軍訴案"],"source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"cluster":"臺北軍訴3號：資料交付網絡","cluster_index":0,"degree":3.0,"degree_norm":0.7071067811865476,"betweenness":2.167,"betweenness_norm":0.12038888888888888,"layer_counts":{"case_participation":1,"affiliation_or_role":1,"material_transfer_or_intermediary":1},"event_year":2022,"coding_note":"法院新聞稿列為被告。"},{"id":"person_005","name":"林裕凱","formal_name":"林裕凱","node_type":"person","node_type_label":"人物","role_category":"seed_person;military_nco","military_status":"憲指部211營士官","organization":"憲指部211營","case_ids":["case_001"],"case_labels":["臺北軍訴案"],"source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"cluster":"臺北軍訴3號：資料交付網絡","cluster_index":0,"degree":3.0,"degree_norm":0.7071067811865476,"betweenness":2.167,"betweenness_norm":0.12038888888888888,"layer_counts":{"case_participation":1,"affiliation_or_role":1,"material_transfer_or_intermediary":1},"event_year":2022,"coding_note":"法院新聞稿列為被告。"},{"id":"person_006","name":"邵維強","formal_name":"邵維強","node_type":"person","node_type_label":"人物","role_category":"discovered_person;travel_agency_owner","military_status":"","organization":"金門縣安全旅行社有限公司","case_ids":["case_003"],"case_labels":["金門邵維強案"],"source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"cluster":"金門金重訴1號：吸收網絡","cluster_index":1,"degree":6.0,"degree_norm":1.0,"betweenness":18.0,"betweenness_norm":1.0,"layer_counts":{"case_participation":1,"affiliation_or_role":1,"recruitment_or_development":4},"event_year":2002,"coding_note":"法院新聞稿列為被告與發展組織者。"},{"id":"person_007","name":"黃琮壹","formal_name":"黃琮壹","node_type":"person","node_type_label":"人物","role_category":"discovered_person;wanted_intermediary","military_status":"","organization":"","case_ids":["case_001"],"case_labels":["臺北軍訴案"],"source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"cluster":"臺北軍訴3號：資料交付網絡","cluster_index":0,"degree":1.0,"degree_norm":0.408248290463863,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{"material_transfer_or_intermediary":1},"event_year":2022,"coding_note":"法院新聞稿載明現通緝中；具體角色需完整判決補強。"},{"id":"person_008","name":"孔繁嘉","formal_name":"孔繁嘉","node_type":"person","node_type_label":"人物","role_category":"discovered_person;former_military_media_officer","military_status":"曾任軍聞社少校記者","organization":"軍聞社","case_ids":["case_003"],"case_labels":["金門邵維強案"],"source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"cluster":"金門金重訴1號：吸收網絡","cluster_index":1,"degree":1.0,"degree_norm":0.408248290463863,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{"recruitment_or_development":1},"event_year":2019,"coding_note":"法院新聞稿載明被邵維強吸收既遂。"},{"id":"person_009","name":"屈宏義","formal_name":"屈宏義","node_type":"person","node_type_label":"人物","role_category":"seed_person;party_chair","military_status":"","organization":"復康聯盟黨","case_ids":["case_004"],"case_labels":["苗栗法人登記"],"source_ids":["src_20260512_009"],"evidence_tier":"E3","formal":true,"cluster":"屈宏義背景登記","cluster_index":3,"degree":1.0,"degree_norm":0.408248290463863,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{"context_only":1},"event_year":2023,"coding_note":"法院法人登記公告確認登記職務；不代表犯罪關係。"},{"id":"person_010","name":"張銘哲","formal_name":"張銘哲","node_type":"person","node_type_label":"人物","role_category":"seed_person;pending_official_source","military_status":"空軍官校上校處長（媒體線索）","organization":"空軍官校（媒體線索）","case_ids":["case_005"],"case_labels":["張銘哲待查線索"],"source_ids":["src_user_seed_001","src_20260512_011"],"evidence_tier":"E0","formal":false,"cluster":"張銘哲待補官方來源","cluster_index":4,"degree":0.0,"degree_norm":0.0,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{},"event_year":2026,"coding_note":"使用者指定 seed；中央社報導提供定讞線索，但尚未取得可編碼之官方裁判來源，故排除於正式網絡圖。"},{"id":"group_001","name":"未具名中校／上校3人","formal_name":"其他在職中校、上校3名軍官","node_type":"person_group","node_type_label":"未具名群組","role_category":"anonymized_group;attempted_target","military_status":"在職中校、上校","organization":"","case_ids":["case_003"],"case_labels":["金門邵維強案"],"source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"cluster":"金門金重訴1號：吸收網絡","cluster_index":1,"degree":1.0,"degree_norm":0.408248290463863,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{"recruitment_or_development":1},"event_year":2023,"coding_note":"新聞稿只稱其他在職中校、上校共3名，未具名，保持群組節點。"},{"id":"org_001","name":"憲指部211營","formal_name":"憲指部211營","node_type":"organization","node_type_label":"組織／單位","role_category":"military_unit","military_status":"","organization":"憲兵指揮部","case_ids":["case_001"],"case_labels":["臺北軍訴案"],"source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"cluster":"臺北軍訴3號：資料交付網絡","cluster_index":0,"degree":3.0,"degree_norm":0.7071067811865476,"betweenness":1.0,"betweenness_norm":0.05555555555555555,"layer_counts":{"affiliation_or_role":3},"event_year":2025,"coding_note":"法院新聞稿稱負責總統府維安之憲指部211營。"},{"id":"org_002","name":"資通電軍單位","formal_name":"國防部資通電軍指揮部所屬單位","node_type":"organization","node_type_label":"組織／單位","role_category":"military_unit","military_status":"","organization":"國防部資通電軍指揮部","case_ids":["case_001"],"case_labels":["臺北軍訴案"],"source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"cluster":"臺北軍訴3號：資料交付網絡","cluster_index":0,"degree":1.0,"degree_norm":0.408248290463863,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{"affiliation_or_role":1},"event_year":2025,"coding_note":"法院新聞稿稱陳文豪為該單位士兵。"},{"id":"org_003","name":"金門安全旅行社","formal_name":"金門縣安全旅行社有限公司","node_type":"organization","node_type_label":"組織／單位","role_category":"company","military_status":"","organization":"","case_ids":["case_003"],"case_labels":["金門邵維強案"],"source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"cluster":"金門金重訴1號：吸收網絡","cluster_index":1,"degree":1.0,"degree_norm":0.408248290463863,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{"affiliation_or_role":1},"event_year":2023,"coding_note":"法院新聞稿稱邵維強為負責人。"},{"id":"org_004","name":"復康聯盟黨","formal_name":"復康聯盟黨","node_type":"organization","node_type_label":"組織／單位","role_category":"political_party","military_status":"","organization":"","case_ids":["case_004"],"case_labels":["苗栗法人登記"],"source_ids":["src_20260512_009"],"evidence_tier":"E3","formal":true,"cluster":"屈宏義背景登記","cluster_index":3,"degree":1.0,"degree_norm":0.408248290463863,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{"context_only":1},"event_year":2023,"coding_note":"法院法人登記公告確認設立登記。"},{"id":"org_005","name":"大陸地區組織","formal_name":"大陸地區組織","node_type":"collective_actor","node_type_label":"集體行動者","role_category":"mainland_organization","military_status":"","organization":"","case_ids":["case_003"],"case_labels":["金門邵維強案"],"source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"cluster":"金門金重訴1號：吸收網絡","cluster_index":1,"degree":1.0,"degree_norm":0.408248290463863,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{"recruitment_or_development":1},"event_year":2002,"coding_note":"法院新聞稿用語；不自行細分機構。"},{"id":"org_006","name":"中共情工人員","formal_name":"中共情工人員","node_type":"collective_actor","node_type_label":"集體行動者","role_category":"intelligence_actor","military_status":"","organization":"","case_ids":["case_001"],"case_labels":["臺北軍訴案"],"source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"cluster":"臺北軍訴3號：資料交付網絡","cluster_index":0,"degree":4.0,"degree_norm":0.816496580927726,"betweenness":5.0,"betweenness_norm":0.2777777777777778,"layer_counts":{"material_transfer_or_intermediary":4},"event_year":2022,"coding_note":"法院新聞稿用語；不自行識別個人。"},{"id":"case_001","name":"臺北軍訴案","formal_name":"113年度軍訴字第3號案件","node_type":"case","node_type_label":"案件","role_category":"case_node","military_status":"","organization":"臺灣臺北地方法院","case_ids":["case_001"],"case_labels":["臺北軍訴案"],"source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"cluster":"臺北軍訴3號：資料交付網絡","cluster_index":0,"degree":5.0,"degree_norm":0.9128709291752769,"betweenness":12.0,"betweenness_norm":0.6666666666666666,"layer_counts":{"case_participation":4,"material_transfer_or_intermediary":1},"event_year":2022,"coding_note":"二模網絡用案件節點表示共同案件脈絡，避免共現誤判為私人關係。"},{"id":"case_002","name":"高雄向德恩案","formal_name":"111年度訴字第779號案件","node_type":"case","node_type_label":"案件","role_category":"case_node","military_status":"","organization":"臺灣高雄地方法院","case_ids":["case_002"],"case_labels":["高雄向德恩案"],"source_ids":["src_20260512_004"],"evidence_tier":"E2","formal":true,"cluster":"向德恩跨案橋接","cluster_index":2,"degree":1.0,"degree_norm":0.408248290463863,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{"case_participation":1},"event_year":2023,"coding_note":"案件節點。"},{"id":"case_003","name":"金門邵維強案","formal_name":"111年度金重訴字第1號案件","node_type":"case","node_type_label":"案件","role_category":"case_node","military_status":"","organization":"福建金門地方法院","case_ids":["case_003"],"case_labels":["金門邵維強案"],"source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"cluster":"金門金重訴1號：吸收網絡","cluster_index":1,"degree":2.0,"degree_norm":0.5773502691896257,"betweenness":0.0,"betweenness_norm":0.0,"layer_counts":{"recruitment_or_development":1,"case_participation":1},"event_year":2019,"coding_note":"案件節點。"}],"edges":[{"source":"person_002","target":"case_001","relation_type":"defendant_in_case","relation_label":"案件被告","layer":"case_participation","layer_label":"案件參與","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿列賴重宇為被告4人之一並載明罪刑。","date_start":"2025-03-26","date_end":"","year":2025,"confidence":"high","coder_note":"案件參與邊，不推論私人關係。"},{"source":"person_003","target":"case_001","relation_type":"defendant_in_case","relation_label":"案件被告","layer":"case_participation","layer_label":"案件參與","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿列陳文豪為被告4人之一並載明罪刑。","date_start":"2025-03-26","date_end":"","year":2025,"confidence":"high","coder_note":"案件參與邊，不推論私人關係。"},{"source":"person_004","target":"case_001","relation_type":"defendant_in_case","relation_label":"案件被告","layer":"case_participation","layer_label":"案件參與","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿列黎育爾為被告4人之一並載明罪刑。","date_start":"2025-03-26","date_end":"","year":2025,"confidence":"high","coder_note":"案件參與邊，不推論私人關係。"},{"source":"person_005","target":"case_001","relation_type":"defendant_in_case","relation_label":"案件被告","layer":"case_participation","layer_label":"案件參與","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿列林裕凱為被告4人之一並載明罪刑。","date_start":"2025-03-26","date_end":"","year":2025,"confidence":"high","coder_note":"案件參與邊，不推論私人關係。"},{"source":"person_002","target":"org_001","relation_type":"served_in_unit","relation_label":"任職／隸屬單位","layer":"affiliation_or_role","layer_label":"職務／組織脈絡","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿稱賴重宇為負責總統府維安之憲指部211營士官。","date_start":"","date_end":"","year":2025,"confidence":"high","coder_note":"職務/單位屬性邊。"},{"source":"person_004","target":"org_001","relation_type":"served_in_unit","relation_label":"任職／隸屬單位","layer":"affiliation_or_role","layer_label":"職務／組織脈絡","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿稱黎育爾為負責總統府維安之憲指部211營士官。","date_start":"","date_end":"","year":2025,"confidence":"high","coder_note":"職務/單位屬性邊。"},{"source":"person_005","target":"org_001","relation_type":"served_in_unit","relation_label":"任職／隸屬單位","layer":"affiliation_or_role","layer_label":"職務／組織脈絡","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿稱林裕凱為負責總統府維安之憲指部211營士官。","date_start":"","date_end":"","year":2025,"confidence":"high","coder_note":"職務/單位屬性邊。"},{"source":"person_003","target":"org_002","relation_type":"served_in_unit","relation_label":"任職／隸屬單位","layer":"affiliation_or_role","layer_label":"職務／組織脈絡","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿稱陳文豪為國防部資通電軍指揮部所屬單位士兵。","date_start":"","date_end":"","year":2025,"confidence":"high","coder_note":"職務/單位屬性邊。"},{"source":"person_002","target":"org_006","relation_type":"provided_materials_to","relation_label":"資料交付／轉交","layer":"material_transfer_or_intermediary","layer_label":"資料交付／轉交","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿稱被告4人分別將軍中內部資料轉交或直接交付予中共情工人員。","date_start":"2022","date_end":"2024","year":2022,"confidence":"medium","coder_note":"群體摘要支撐個別被告之行為類型；具體傳遞路徑待完整判決補強。"},{"source":"person_003","target":"org_006","relation_type":"provided_materials_to","relation_label":"資料交付／轉交","layer":"material_transfer_or_intermediary","layer_label":"資料交付／轉交","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿稱被告4人分別將軍中內部資料轉交或直接交付予中共情工人員。","date_start":"2022","date_end":"2024","year":2022,"confidence":"medium","coder_note":"群體摘要支撐個別被告之行為類型；具體傳遞路徑待完整判決補強。"},{"source":"person_004","target":"org_006","relation_type":"provided_materials_to","relation_label":"資料交付／轉交","layer":"material_transfer_or_intermediary","layer_label":"資料交付／轉交","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿稱被告4人分別將軍中內部資料轉交或直接交付予中共情工人員。","date_start":"2022","date_end":"2024","year":2022,"confidence":"medium","coder_note":"群體摘要支撐個別被告之行為類型；具體傳遞路徑待完整判決補強。"},{"source":"person_005","target":"org_006","relation_type":"provided_materials_to","relation_label":"資料交付／轉交","layer":"material_transfer_or_intermediary","layer_label":"資料交付／轉交","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿稱被告4人分別將軍中內部資料轉交或直接交付予中共情工人員。","date_start":"2022","date_end":"2024","year":2022,"confidence":"medium","coder_note":"群體摘要支撐個別被告之行為類型；具體傳遞路徑待完整判決補強。"},{"source":"person_007","target":"case_001","relation_type":"named_wanted_intermediary_in_case","relation_label":"通緝中介線索","layer":"material_transfer_or_intermediary","layer_label":"資料交付／轉交","case_id":"case_001","case_label":"臺北軍訴案","source_ids":["src_20260512_001"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿稱透過黃琮壹（現通緝中）轉交或直接交付予中共情工人員。","date_start":"2022","date_end":"2024","year":2022,"confidence":"medium","coder_note":"新聞稿未列明每位被告是否均透過黃琮壹，避免建立個別 pair edge。"},{"source":"person_001","target":"case_002","relation_type":"defendant_in_case","relation_label":"案件被告","layer":"case_participation","layer_label":"案件參與","case_id":"case_002","case_label":"高雄向德恩案","source_ids":["src_20260512_004"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"法院新聞稿列向德恩為111年度訴字第779號被告。","date_start":"2023-02-24","date_end":"","year":2023,"confidence":"high","coder_note":"案件參與邊。"},{"source":"person_001","target":"case_003","relation_type":"absorbed_target_in_related_case","relation_label":"相關案被吸收對象","layer":"recruitment_or_development","layer_label":"招募／吸收","case_id":"case_003","case_label":"金門邵維強案","source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"金門地院新聞稿稱邵維強於108年間成功吸收時任陸軍第八軍團指揮部作戰處上校副處長向德恩既遂。","date_start":"2019","date_end":"","year":2019,"confidence":"high","coder_note":"跨案連結。"},{"source":"person_006","target":"case_003","relation_type":"defendant_in_case","relation_label":"案件被告","layer":"case_participation","layer_label":"案件參與","case_id":"case_003","case_label":"金門邵維強案","source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"金門地院新聞稿列邵維強為案件被告並載明罪刑。","date_start":"2023-05-04","date_end":"","year":2023,"confidence":"high","coder_note":"案件參與邊。"},{"source":"person_006","target":"org_003","relation_type":"responsible_person_of","relation_label":"負責人","layer":"affiliation_or_role","layer_label":"職務／組織脈絡","case_id":"case_003","case_label":"金門邵維強案","source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"金門地院新聞稿稱邵維強為金門縣安全旅行社有限公司負責人。","date_start":"","date_end":"","year":2023,"confidence":"high","coder_note":"組織屬性邊。"},{"source":"person_006","target":"org_005","relation_type":"developed_organization_for","relation_label":"為外部組織發展組織","layer":"recruitment_or_development","layer_label":"招募／吸收","case_id":"case_003","case_label":"金門邵維強案","source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"金門地院新聞稿稱邵維強自91年起為大陸地區發展組織。","date_start":"2002","date_end":"2022","year":2002,"confidence":"high","coder_note":"官方摘要明示方向。"},{"source":"person_006","target":"person_008","relation_type":"absorbed","relation_label":"吸收","layer":"recruitment_or_development","layer_label":"招募／吸收","case_id":"case_003","case_label":"金門邵維強案","source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"金門地院新聞稿稱邵維強成功吸收曾任軍聞社少校記者孔繁嘉既遂。","date_start":"","date_end":"","year":2019,"confidence":"high","coder_note":"吸收關係明示。"},{"source":"person_006","target":"person_001","relation_type":"absorbed","relation_label":"吸收","layer":"recruitment_or_development","layer_label":"招募／吸收","case_id":"case_003","case_label":"金門邵維強案","source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"金門地院新聞稿稱邵維強於108年間成功吸收向德恩既遂。","date_start":"2019","date_end":"","year":2019,"confidence":"high","coder_note":"吸收關係明示。"},{"source":"person_006","target":"group_001","relation_type":"attempted_absorption","relation_label":"嘗試吸收","layer":"recruitment_or_development","layer_label":"招募／吸收","case_id":"case_003","case_label":"金門邵維強案","source_ids":["src_20260512_006"],"evidence_tier":"E2","formal":true,"main":true,"text_basis":"金門地院新聞稿稱欲吸收其他在職之中校、上校共3名軍官未遂。","date_start":"","date_end":"","year":2023,"confidence":"medium","coder_note":"未具名群組，保持匿名群組節點。"},{"source":"person_009","target":"org_004","relation_type":"chair_and_representative_of","relation_label":"法人登記負責人","layer":"context_only","layer_label":"背景脈絡","case_id":"case_004","case_label":"苗栗法人登記","source_ids":["src_20260512_009"],"evidence_tier":"E3","formal":true,"main":false,"text_basis":"苗栗地院法人登記公告稱代表法人之負責人為主席屈宏義。","date_start":"2023-10-04","date_end":"","year":2023,"confidence":"high","coder_note":"只作公開組織脈絡，不作犯罪關係。"}],"sources":[{"id":"src_20260512_001","short":"臺北軍訴3號新聞稿","title":"臺灣臺北地方法院113年度軍訴字第3號新聞稿","issuer":"臺灣臺北地方法院","source_type":"court_news_html","official_status":"official_court_news","url_or_path":"https://www.judicial.gov.tw/tw/cp-1888-1283304-efa8c-1.html","use_scope":"case facts, defendant list, sentence summary, cautious relational coding","reliability_note":"法院新聞稿；不等同完整判決全文。"},{"id":"src_20260512_002","short":"臺北軍訴3號附件","title":"臺灣臺北地方法院113年度軍訴字第3號新聞稿附件","issuer":"臺灣臺北地方法院","source_type":"court_news_pdf","official_status":"official_court_attachment","url_or_path":"https://www.judicial.gov.tw/tw/dl-234077-1b014da035de439492f244e1cf5af0b2.html","use_scope":"source preservation and cross-check","reliability_note":"法院新聞稿附件；內容與 HTML 交互核對。"},{"id":"src_20260512_003","short":"臺北軍訴3號附表","title":"臺灣臺北地方法院113年度軍訴字第3號附表一","issuer":"臺灣臺北地方法院","source_type":"court_appendix_pdf","official_status":"official_court_attachment","url_or_path":"https://www.judicial.gov.tw/tw/dl-234078-3c9cd281f29247f6b51f454578432876.html","use_scope":"sentence and offense table","reliability_note":"法院附表；不用於推論未明示的個人關係。"},{"id":"src_20260512_004","short":"高雄向德恩案新聞稿","title":"臺灣高雄地方法院111年度訴字第779號向德恩貪污案件新聞稿","issuer":"臺灣高雄地方法院","source_type":"court_news_html","official_status":"official_court_news","url_or_path":"https://www.judicial.gov.tw/tw/cp-1888-819613-8ba6b-1.html","use_scope":"向德恩案基本事實與刑度","reliability_note":"法院新聞稿；未列明賄賂給付者姓名。"},{"id":"src_20260512_005","short":"高雄向德恩案附件","title":"臺灣高雄地方法院111年度訴字第779號向德恩案件新聞稿附件","issuer":"臺灣高雄地方法院","source_type":"court_news_pdf","official_status":"official_court_attachment","url_or_path":"https://www.judicial.gov.tw/tw/dl-175886-45c6d4b5f4174813b499c07f6fab868d.html","use_scope":"source preservation and cross-check","reliability_note":"法院新聞稿 PDF；內容與 HTML 交互核對。"},{"id":"src_20260512_006","short":"金門邵維強案新聞稿","title":"福建金門地方法院111年度金重訴字第1號違反國家安全法等案件新聞稿","issuer":"福建金門地方法院","source_type":"court_news_html","official_status":"official_court_news","url_or_path":"https://www.judicial.gov.tw/tw/cp-1888-858567-fc58b-1.html","use_scope":"邵維強案基本事實、吸收關係與組織脈絡","reliability_note":"法院新聞稿；仍應以完整判決補強。"},{"id":"src_20260512_007","short":"金門邵維強案附件","title":"福建金門地方法院111年度金重訴字第1號新聞稿附件","issuer":"福建金門地方法院","source_type":"court_news_docx","official_status":"official_court_attachment","url_or_path":"https://www.judicial.gov.tw/tw/dl-180155-40c02d6a538a46d09215304b5ad5cf4d.html","use_scope":"source preservation and cross-check","reliability_note":"法院新聞稿 DOCX；內容與 HTML 交互核對。"},{"id":"src_20260512_008","short":"憲法法庭程序裁定","title":"憲法法庭113年審裁字第577號裁定","issuer":"憲法法庭","source_type":"constitutional_court_pdf","official_status":"official_judicial_decision","url_or_path":"https://cons.judicial.gov.tw/download/download.aspx?id=477455","use_scope":"程序脈絡；不直接建立犯罪關係邊","reliability_note":"憲法法庭程序裁定，非犯罪事實認定主來源。"},{"id":"src_20260512_009","short":"苗栗法人登記公告","title":"臺灣苗栗地方法院112年度法登政字第1號復康聯盟黨設立登記公告","issuer":"臺灣苗栗地方法院","source_type":"court_registration_html","official_status":"official_court_registration","url_or_path":"https://www.judicial.gov.tw/tw/cp-144-955672-00997-1.html","use_scope":"屈宏義之公開法人職務脈絡；不得作犯罪關係認定","reliability_note":"法人登記公告只證明登記事項。"},{"id":"src_20260512_010","short":"監察院公報","title":"監察院公報第3350期相關資料","issuer":"監察院","source_type":"government_gazette_pdf","official_status":"government_gazette","url_or_path":"https://www-ws.cy.gov.tw/Download.ashx?icon=..pdf&n=MzM1MC5wZGY%3D&u=LzAwMS9VcGxvYWQvMy9yZWxmaWxlLzg5MTYvMjc0NTgvYjk5NGYyYjYtNzY0OC00MDE0LWJjMjEtYjFhOTk4MDQ5ZWVkLnBkZg%3D%3D","use_scope":"背景、程序或監察脈絡；若與法院資料衝突，以法院資料優先","reliability_note":"非刑事裁判主來源。"},{"id":"src_20260512_011","short":"中央社線索","title":"中央社：軍官張銘哲淪共諜判11年定讞，刺探機密部分發回更審","issuer":"中央通訊社","source_type":"media_lead_html","official_status":"media_lead_only","url_or_path":"https://www.cna.com.tw/news/asoc/202601300082.aspx","use_scope":"只作追索最高法院或臺中高分院正式裁判之線索，不建立正式邊","reliability_note":"媒體線索；不得直接作正式關係認定。"},{"id":"src_user_seed_001","short":"使用者指定初始節點","title":"使用者指定之初始節點清單","issuer":"project_owner","source_type":"user_seed_instruction","official_status":"research_seed_only","url_or_path":"conversation instruction 2026-05-12","use_scope":"只作自我中心網絡擴張起點，不作關係認定","reliability_note":"研究設計輸入；所有正式節點與邊仍需官方或可追溯來源。"}],"style":{"relation_labels":{"case_participation":"案件參與","recruitment_or_development":"招募／吸收","material_transfer_or_intermediary":"資料交付／轉交","affiliation_or_role":"職務／組織脈絡","context_only":"背景脈絡"},"relation_colors":{"case_participation":"#AAB7CF","recruitment_or_development":"#FF4D6D","material_transfer_or_intermediary":"#3DA5FF","affiliation_or_role":"#53D6A2","context_only":"#94A3B8"},"cluster_colors":{"臺北軍訴3號：資料交付網絡":"#3DA5FF","金門金重訴1號：吸收網絡":"#FF4D6D","向德恩跨案橋接":"#FFB020","屈宏義背景登記":"#A8B3C7","張銘哲待補官方來源":"#64748B","其他":"#6EE7F9"},"type_symbols":{"person":"circle","person_group":"roundRect","case":"rect","organization":"triangle","collective_actor":"diamond"}},"positions":{"fixed":{"case_001":{"x":360,"y":86},"person_002":{"x":190,"y":190},"person_003":{"x":340,"y":210},"person_004":{"x":500,"y":190},"person_005":{"x":640,"y":250},"org_001":{"x":220,"y":330},"org_002":{"x":365,"y":350},"org_006":{"x":590,"y":390},"person_007":{"x":720,"y":130},"case_003":{"x":385,"y":560},"person_006":{"x":560,"y":520},"person_001":{"x":235,"y":500},"person_008":{"x":735,"y":495},"group_001":{"x":690,"y":620},"org_003":{"x":535,"y":660},"org_005":{"x":820,"y":590},"case_002":{"x":115,"y":595},"person_009":{"x":140,"y":720},"org_004":{"x":300,"y":720},"person_010":{"x":850,"y":95}},"tripartite":{"case_001":{"x":130,"y":160},"case_002":{"x":130,"y":360},"case_003":{"x":130,"y":550},"person_001":{"x":430,"y":276},"person_002":{"x":430,"y":76},"person_003":{"x":430,"y":118},"person_004":{"x":430,"y":160},"person_005":{"x":430,"y":202},"person_006":{"x":430,"y":466},"person_007":{"x":430,"y":244},"person_008":{"x":430,"y":508},"person_009":{"x":430,"y":626},"person_010":{"x":430,"y":-4},"group_001":{"x":430,"y":550},"org_001":{"x":760,"y":85.0},"org_002":{"x":760,"y":135.0},"org_003":{"x":760,"y":475.0},"org_004":{"x":760,"y":635.0},"org_005":{"x":760,"y":525.0},"org_006":{"x":760,"y":185.0}}},"stats":{"relation_layers":{"case_participation":6,"affiliation_or_role":5,"material_transfer_or_intermediary":5,"recruitment_or_development":5,"context_only":1},"cases":{"case_001":13,"case_002":1,"case_003":7,"case_004":1},"clusters":{"向德恩跨案橋接":2,"臺北軍訴3號：資料交付網絡":9,"金門金重訴1號：吸收網絡":6,"屈宏義背景登記":2}}};
+  const relLabels = DATA.style.relation_labels;
+  const relColors = DATA.style.relation_colors;
+  const clusterColors = DATA.style.cluster_colors;
+  const iconSymbols = {
+    person: 'path://M0 -24 C6 -24 11 -19 11 -13 C11 -7 6 -2 0 -2 C-6 -2 -11 -7 -11 -13 C-11 -19 -6 -24 0 -24 Z M-20 22 C-18 8 -10 1 0 1 C10 1 18 8 20 22 Z',
+    person_group: 'path://M-13 -21 C-8 -21 -5 -17 -5 -12 C-5 -7 -8 -4 -13 -4 C-18 -4 -21 -7 -21 -12 C-21 -17 -18 -21 -13 -21 Z M13 -21 C18 -21 21 -17 21 -12 C21 -7 18 -4 13 -4 C8 -4 5 -7 5 -12 C5 -17 8 -21 13 -21 Z M0 -13 C6 -13 10 -9 10 -3 C10 3 6 7 0 7 C-6 7 -10 3 -10 -3 C-10 -9 -6 -13 0 -13 Z M-24 22 C-22 13 -16 8 -8 8 C-4 12 4 12 8 8 C16 8 22 13 24 22 Z',
+    case: 'path://M-16 -24 L8 -24 L18 -14 L18 24 L-16 24 Z M8 -24 L8 -14 L18 -14 M-8 -6 L9 -6 M-8 4 L10 4 M-8 14 L6 14',
+    organization: 'path://M0 -25 L24 -10 L20 -10 L20 22 L12 22 L12 -1 L4 -1 L4 22 L-4 22 L-4 -1 L-12 -1 L-12 22 L-20 22 L-20 -10 L-24 -10 Z',
+    collective_actor: 'path://M0 -25 L23 0 L0 25 L-23 0 Z M0 -13 L11 0 L0 13 L-11 0 Z'
+  };
+  const chartBg = 'transparent';
+  const nodesById = Object.fromEntries(DATA.nodes.map(d => [d.id, d]));
+  const formalNodes = DATA.nodes.filter(d => d.formal);
+  const formalNodeIds = new Set(formalNodes.map(d => d.id));
+  const formalEdges = DATA.edges.filter(d => d.formal && formalNodeIds.has(d.source) && formalNodeIds.has(d.target));
+  const mainEdges = formalEdges.filter(d => d.layer !== 'context_only');
+  const layerKeys = Object.keys(relLabels);
+  const activeLayers = new Set(layerKeys);
+  const charts = [];
+
+  function colorForNode(n) { return clusterColors[n.cluster] || '#64748B'; }
+  function colorForEdge(e) { return relColors[e.layer] || '#94A3B8'; }
+  function sizeForNode(n, base = 18, span = 34) { return base + span * Math.max(0.18, n.degree_norm || 0); }
+  function sourceNames(ids) { return (ids || []).map(id => DATA.sources.find(s => s.id === id)?.short || id).join('、'); }
+  function nodeTip(n) {
+    const formal = n.formal_name && n.formal_name !== n.name ? `<br/>正式名稱：${n.formal_name}` : '';
+    return `<b>${n.name}</b>${formal}<br/>類型：${n.node_type_label}<br/>群集：${n.cluster}<br/>證據：${n.evidence_tier}<br/>案件：${(n.case_labels || []).join('、') || '無'}<br/>來源：${sourceNames(n.source_ids)}<br/>註記：${n.coding_note || ''}`;
+  }
+  function edgeTip(e) {
+    return `<b>${nodesById[e.source]?.name || e.source} → ${nodesById[e.target]?.name || e.target}</b><br/>關係：${e.relation_label}<br/>關係層：${e.layer_label}<br/>案件：${e.case_label || e.case_id}<br/>證據：${e.evidence_tier}／${e.confidence}<br/>來源：${sourceNames(e.source_ids)}<br/>依據：${e.text_basis}`;
+  }
+  function labelStyle(position = 'bottom') {
+    return {
+      show: true,
+      formatter: '{b}',
+      position,
+      fontSize: 11,
+      color: '#EAF2FF',
+      backgroundColor: 'rgba(4, 12, 28, .72)',
+      borderColor: 'rgba(160, 190, 240, .22)',
+      borderWidth: 1,
+      borderRadius: 5,
+      padding: [3, 6]
+    };
+  }
+  function graphNode(n, withFixed = false, posMap = DATA.positions.fixed) {
+    const point = {
+      id: n.id,
+      name: n.name,
+      value: n.degree,
+      category: n.cluster,
+      symbol: iconSymbols[n.node_type] || 'circle',
+      symbolSize: sizeForNode(n),
+      itemStyle: {
+        color: colorForNode(n),
+        borderColor: n.evidence_tier === 'E3' ? '#CBD5E1' : 'rgba(255,255,255,.92)',
+        borderWidth: n.betweenness_norm > 0 ? 1.8 + 4.5 * n.betweenness_norm : 1.2,
+        shadowBlur: n.betweenness_norm > 0.25 ? 26 : 13,
+        shadowColor: n.betweenness_norm > 0.25 ? 'rgba(198, 129, 255, .62)' : colorForNode(n)
+      },
+      label: labelStyle('bottom'),
+      tooltip: { formatter: () => nodeTip(n) }
+    };
+    if (withFixed && posMap[n.id]) {
+      point.x = posMap[n.id].x;
+      point.y = posMap[n.id].y;
+      point.fixed = true;
+    }
+    return point;
+  }
+  function graphLink(e) {
+    return {
+      source: e.source,
+      target: e.target,
+      value: 1,
+      relation: e.relation_label,
+      lineStyle: {
+        color: colorForEdge(e),
+        width: e.confidence === 'high' ? 2.35 : 1.45,
+        opacity: e.confidence === 'high' ? .82 : .56,
+        curveness: e.layer === 'material_transfer_or_intermediary' ? .32 : .18,
+        type: e.confidence === 'high' ? 'solid' : 'dashed'
+      },
+      tooltip: { formatter: () => edgeTip(e) }
+    };
+  }
+  function baseTooltip() {
+    return {
+      trigger: 'item',
+      confine: true,
+      borderColor: 'rgba(160, 190, 240, .35)',
+      backgroundColor: 'rgba(5, 12, 28, .96)',
+      textStyle: { color: '#EAF2FF', fontSize: 12 },
+      extraCssText: 'max-width:560px;white-space:normal;box-shadow:0 18px 42px rgba(0,0,0,.38);backdrop-filter:blur(10px);'
+    };
+  }
+  function initChart(id) {
+    const chart = echarts.init(document.getElementById(id), null, { renderer: 'canvas' });
+    charts.push(chart);
+    return chart;
+  }
+  function commonToolbox() {
+    return {
+      show: true,
+      right: 16,
+      top: 8,
+      feature: {
+        restore: {},
+        saveAsImage: { pixelRatio: 3, backgroundColor: '#07111f', name: '人物關係圖' }
+      }
+    };
+  }
+
+  const categoryList = [...new Set(formalNodes.map(n => n.cluster))].map(name => ({ name, itemStyle: { color: clusterColors[name] || '#64748B' } }));
+
+  function renderLayerControls() {
+    const el = document.getElementById('layerControls');
+    el.innerHTML = layerKeys.map(k => `<label class="filter-pill"><input type="checkbox" data-layer="${k}" checked>${relLabels[k]}</label>`).join('');
+    el.querySelectorAll('input').forEach(input => {
+      input.addEventListener('change', () => {
+        if (input.checked) activeLayers.add(input.dataset.layer); else activeLayers.delete(input.dataset.layer);
+        renderFig1();
+      });
+    });
+  }
+
+  const fig1 = initChart('fig1Chart');
+  function renderFig1() {
+    const edges = formalEdges.filter(e => activeLayers.has(e.layer));
+    const used = new Set(edges.flatMap(e => [e.source, e.target]));
+    const nodes = formalNodes.filter(n => used.has(n.id));
+    fig1.setOption({
+      backgroundColor: chartBg,
+      tooltip: baseTooltip(),
+      legend: { top: 10, left: 20, type: 'scroll', textStyle: { fontSize: 11, color: '#D7E7FF' }, icon: 'roundRect' },
+      toolbox: commonToolbox(),
+      animationDurationUpdate: 650,
+      series: [{
+        name: '正式來源人物網絡',
+        type: 'graph',
+        layout: 'circular',
+        circular: { rotateLabel: false },
+        roam: true,
+        draggable: true,
+        categories: categoryList,
+        edgeSymbol: ['none', 'arrow'],
+        edgeSymbolSize: [0, 8],
+        labelLayout: { hideOverlap: true },
+        emphasis: { focus: 'adjacency', lineStyle: { width: 4, shadowBlur: 18, shadowColor: 'rgba(255,255,255,.35)' } },
+        data: nodes.map(n => graphNode(n)),
+        links: edges.map(graphLink)
+      }]
+    }, true);
+  }
+
+  function columnPositions(ids, edges, layerKey, width = 900, top = 90, bottom = 330) {
+    const sourceScore = Object.fromEntries(ids.map(id => [id, 0]));
+    const targetScore = Object.fromEntries(ids.map(id => [id, 0]));
+    edges.forEach(e => { sourceScore[e.source] += 1; targetScore[e.target] += 1; });
+    let left = ids.filter(id => sourceScore[id] > 0 && targetScore[id] === 0);
+    let mid = ids.filter(id => sourceScore[id] > 0 && targetScore[id] > 0);
+    let right = ids.filter(id => sourceScore[id] === 0 || nodesById[id].node_type !== 'person');
+    if (layerKey === 'case_participation') {
+      left = ids.filter(id => ['person','person_group'].includes(nodesById[id].node_type));
+      mid = [];
+      right = ids.filter(id => nodesById[id].node_type === 'case');
+    }
+    if (layerKey === 'affiliation_or_role') {
+      left = ids.filter(id => ['person','person_group'].includes(nodesById[id].node_type));
+      mid = [];
+      right = ids.filter(id => ['organization','collective_actor'].includes(nodesById[id].node_type));
+    }
+    if (layerKey === 'material_transfer_or_intermediary') {
+      left = ids.filter(id => nodesById[id].node_type === 'person');
+      mid = ids.filter(id => nodesById[id].node_type === 'case');
+      right = ids.filter(id => ['organization','collective_actor'].includes(nodesById[id].node_type));
+    }
+    function place(list, x, start = top, end = bottom) {
+      const out = {};
+      list.forEach((id, i) => {
+        const y = list.length <= 1 ? (start + end) / 2 : start + (end - start) * i / (list.length - 1);
+        out[id] = { x, y };
+      });
+      return out;
+    }
+    return { ...place(left, 120), ...place(mid, width / 2), ...place(right, width - 120) };
+  }
+
+  function layerGraphOption(layerKey) {
+    const edges = formalEdges.filter(e => e.layer === layerKey);
+    const used = new Set(edges.flatMap(e => [e.source, e.target]));
+    const nodes = formalNodes.filter(n => used.has(n.id));
+    const posMap = columnPositions(nodes.map(n => n.id), edges, layerKey);
+    return {
+      backgroundColor: chartBg,
+      tooltip: baseTooltip(),
+      toolbox: commonToolbox(),
+      animation: false,
+      graphic: [
+        { type: 'text', left: 42, top: 22, style: { text: layerKey === 'case_participation' ? '人物' : '來源端', fill: '#9FB2CF', font: 'bold 12px sans-serif' } },
+        { type: 'text', left: '45%', top: 22, style: { text: layerKey === 'material_transfer_or_intermediary' ? '案件／中介' : '關係路徑', fill: '#9FB2CF', font: 'bold 12px sans-serif' } },
+        { type: 'text', right: 42, top: 22, style: { text: layerKey === 'case_participation' ? '案件' : '承接端', fill: '#9FB2CF', font: 'bold 12px sans-serif' } }
+      ],
+      series: [{
+        type: 'graph',
+        layout: 'none',
+        roam: true,
+        categories: categoryList,
+        edgeSymbol: ['none', 'arrow'],
+        edgeSymbolSize: [0, 7],
+        labelLayout: { hideOverlap: true },
+        data: nodes.map(n => {
+          const point = graphNode(n, true, posMap);
+          point.symbolSize = sizeForNode(n, 14, 24);
+          point.label = labelStyle('bottom');
+          return point;
+        }),
+        links: edges.map(graphLink),
+        emphasis: { focus: 'adjacency' }
+      }]
+    };
+  }
+
+  function renderFig2() {
+    initChart('fig2a').setOption(layerGraphOption('case_participation'));
+    initChart('fig2b').setOption(layerGraphOption('recruitment_or_development'));
+    initChart('fig2c').setOption(layerGraphOption('material_transfer_or_intermediary'));
+    initChart('fig2d').setOption(layerGraphOption('affiliation_or_role'));
+  }
+
+  function renderFig3() {
+    const chart = initChart('fig3Chart');
+    const flowEdges = mainEdges.filter(e => ['recruitment_or_development','material_transfer_or_intermediary'].includes(e.layer));
+    const nodeIds = [...new Set(flowEdges.flatMap(e => [e.source, e.target]))];
+    const indeg = Object.fromEntries(nodeIds.map(id => [id, 0]));
+    const outdeg = Object.fromEntries(nodeIds.map(id => [id, 0]));
+    flowEdges.forEach(e => { outdeg[e.source] += 1; indeg[e.target] += 1; });
+    const columns = {
+      sources: nodeIds.filter(id => outdeg[id] > 0 && indeg[id] === 0),
+      bridges: nodeIds.filter(id => outdeg[id] > 0 && indeg[id] > 0),
+      targets: nodeIds.filter(id => outdeg[id] === 0)
+    };
+    function columnY(list, i, top = 90, bottom = 470) {
+      if (list.length <= 1) return (top + bottom) / 2;
+      return top + (bottom - top) * i / (list.length - 1);
+    }
+    const flowPos = {};
+    columns.sources.forEach((id, i) => flowPos[id] = { x: 145, y: columnY(columns.sources, i) });
+    columns.bridges.forEach((id, i) => flowPos[id] = { x: 440, y: columnY(columns.bridges, i, 160, 400) });
+    columns.targets.forEach((id, i) => flowPos[id] = { x: 760, y: columnY(columns.targets, i) });
+    const flowNodes = nodeIds.map(id => {
+      const n = nodesById[id];
+      const p = flowPos[id] || { x: 440, y: 280 };
+      return {
+        ...graphNode(n, false),
+        x: p.x,
+        y: p.y,
+        fixed: true,
+        symbolSize: sizeForNode(n, 20, 40),
+        label: labelStyle(id.startsWith('org_') || id.startsWith('case_') ? 'right' : 'left')
+      };
+    });
+    const flowLinks = flowEdges.map(e => ({
+      ...graphLink(e),
+      lineStyle: {
+        color: colorForEdge(e),
+        width: e.confidence === 'high' ? 3.0 : 1.7,
+        opacity: e.confidence === 'high' ? .78 : .54,
+        curveness: e.layer === 'recruitment_or_development' ? .18 : -.12,
+        type: e.confidence === 'high' ? 'solid' : 'dashed'
+      }
+    }));
+    chart.setOption({
+      backgroundColor: chartBg,
+      tooltip: baseTooltip(),
+      toolbox: commonToolbox(),
+      graphic: [
+        { type: 'text', left: '9%', top: 26, style: { text: '行動者／資料來源', fill: '#9FB2CF', font: 'bold 13px sans-serif' } },
+        { type: 'text', left: '43%', top: 26, style: { text: '橋接／中介節點', fill: '#9FB2CF', font: 'bold 13px sans-serif' } },
+        { type: 'text', right: '11%', top: 26, style: { text: '外部行動者／案件節點', fill: '#9FB2CF', font: 'bold 13px sans-serif' } }
+      ],
+      series: [{
+        type: 'graph',
+        layout: 'none',
+        roam: true,
+        edgeSymbol: ['none', 'arrow'],
+        edgeSymbolSize: [0, 9],
+        data: flowNodes,
+        links: flowLinks,
+        labelLayout: { hideOverlap: true },
+        lineStyle: { curveness: .18 },
+        draggable: true,
+        emphasis: { focus: 'adjacency' }
+      }]
+    });
+  }
+
+  function renderFig4() {
+    const chart = initChart('fig4Chart');
+    const relevantLayers = new Set(['case_participation','affiliation_or_role','material_transfer_or_intermediary','recruitment_or_development']);
+    const edges = formalEdges.filter(e => relevantLayers.has(e.layer));
+    const used = new Set(edges.flatMap(e => [e.source, e.target]));
+    const nodes = formalNodes.filter(n => used.has(n.id));
+    const posMap = DATA.positions.tripartite;
+    chart.setOption({
+      backgroundColor: chartBg,
+      tooltip: baseTooltip(),
+      toolbox: commonToolbox(),
+      graphic: [
+        { type: 'rect', left: '5%', top: 54, shape: { width: 230, height: 560 }, style: { fill: 'rgba(170,183,207,.055)', stroke: 'rgba(170,183,207,.16)' } },
+        { type: 'rect', left: '36%', top: 54, shape: { width: 250, height: 560 }, style: { fill: 'rgba(61,165,255,.055)', stroke: 'rgba(61,165,255,.16)' } },
+        { type: 'rect', right: '6%', top: 54, shape: { width: 270, height: 560 }, style: { fill: 'rgba(83,214,162,.055)', stroke: 'rgba(83,214,162,.16)' } },
+        { type: 'text', left: '7%', top: 22, style: { text: '案件入口', fill: '#9FB2CF', font: 'bold 13px sans-serif' } },
+        { type: 'text', left: '45%', top: 22, style: { text: '人物節點', fill: '#9FB2CF', font: 'bold 13px sans-serif' } },
+        { type: 'text', right: '10%', top: 22, style: { text: '組織／外部行動者', fill: '#9FB2CF', font: 'bold 13px sans-serif' } }
+      ],
+      series: [{
+        type: 'graph',
+        layout: 'none',
+        roam: true,
+        edgeSymbol: ['none', 'arrow'],
+        edgeSymbolSize: [0, 7],
+        data: nodes.map(n => {
+          const point = graphNode(n, true, posMap);
+          point.label = labelStyle('bottom');
+          return point;
+        }),
+        links: edges.map(graphLink),
+        lineStyle: { curveness: .12 },
+        emphasis: { focus: 'adjacency' },
+        labelLayout: { hideOverlap: true }
+      }]
+    });
+  }
+
+  function renderFig5() {
+    const chart = initChart('fig5Chart');
+    const clusters = [...new Set(formalNodes.map(n => n.cluster))].filter(c => c !== '張銘哲待補官方來源');
+    const yMap = Object.fromEntries(clusters.map((c, i) => [c, clusters.length - i]));
+    const scatter = clusters.map(cluster => {
+      const data = formalNodes.filter(n => n.cluster === cluster).map(n => {
+        return {
+          value: [n.event_year, yMap[cluster], n.degree],
+          name: n.name,
+          symbolSize: sizeForNode(n, 12, 26),
+          itemStyle: { color: clusterColors[cluster] || '#64748B', borderColor: n.betweenness_norm > .2 ? '#D8B4FE' : 'rgba(255,255,255,.85)', borderWidth: n.betweenness_norm > .2 ? 4 : 1.3, shadowBlur: n.betweenness_norm > .2 ? 24 : 11, shadowColor: clusterColors[cluster] || '#64748B' },
+          label: labelStyle('right'),
+          tooltip: { formatter: () => nodeTip(n) }
+        };
+      });
+      return { type: 'scatter', name: cluster, data, emphasis: { focus: 'series' } };
+    });
+    const lines = formalEdges.filter(e => nodesById[e.source] && nodesById[e.target]).map(e => ({
+      coords: [[nodesById[e.source].event_year, yMap[nodesById[e.source].cluster]], [nodesById[e.target].event_year, yMap[nodesById[e.target].cluster]]],
+      lineStyle: { color: colorForEdge(e), opacity: .44, width: e.confidence === 'high' ? 1.7 : 1.0, curveness: .25 },
+      tooltip: { formatter: () => edgeTip(e) }
+    }));
+    const centralGlow = formalNodes.filter(n => n.betweenness_norm > .28 && yMap[n.cluster]).map(n => ({
+      value: [n.event_year, yMap[n.cluster], n.degree],
+      name: n.name,
+      symbolSize: sizeForNode(n, 20, 38),
+      itemStyle: { color: clusterColors[n.cluster] || '#64748B' },
+      tooltip: { formatter: () => nodeTip(n) }
+    }));
+    chart.setOption({
+      backgroundColor: chartBg,
+      tooltip: baseTooltip(),
+      toolbox: commonToolbox(),
+      grid: { left: 170, right: 38, top: 40, bottom: 46 },
+      legend: { type: 'scroll', top: 8, left: 18, textStyle: { fontSize: 11, color: '#D7E7FF' } },
+      xAxis: { type: 'value', min: 2001, max: 2026.8, splitLine: { lineStyle: { color: 'rgba(170,183,207,.16)' } }, axisLine: { lineStyle: { color: 'rgba(170,183,207,.42)' } }, axisLabel: { color: '#B8C7DF', formatter: value => Math.round(value) } },
+      yAxis: { type: 'value', min: .4, max: clusters.length + .6, interval: 1, axisLine: { show: false }, axisLabel: { color: '#D7E7FF', formatter: value => clusters.find(c => yMap[c] === value) || '' }, splitLine: { show: false } },
+      series: [
+        { type: 'lines', coordinateSystem: 'cartesian2d', silent: false, data: lines, polyline: false, effect: { show: false } },
+        { type: 'effectScatter', coordinateSystem: 'cartesian2d', rippleEffect: { brushType: 'stroke', scale: 3.2 }, showEffectOn: 'render', data: centralGlow, z: 8 },
+        ...scatter
+      ]
+    });
+  }
+
+  function renderFig6() {
+    const chart = initChart('fig6Chart');
+    const points = formalNodes.filter(n => n.node_type !== 'case').map(n => ({
+      name: n.name,
+      value: [n.degree, n.betweenness, n.evidence_tier],
+      symbolSize: sizeForNode(n, 12, 38),
+      itemStyle: { color: colorForNode(n), borderColor: n.betweenness_norm > .25 ? '#D8B4FE' : 'rgba(255,255,255,.86)', borderWidth: n.betweenness_norm > .25 ? 4 : 1.2, shadowBlur: 18, shadowColor: colorForNode(n) },
+      label: labelStyle('top'),
+      tooltip: { formatter: () => nodeTip(n) }
+    }));
+    chart.setOption({
+      backgroundColor: chartBg,
+      tooltip: baseTooltip(),
+      toolbox: commonToolbox(),
+      grid: { left: 70, right: 36, top: 36, bottom: 58 },
+      xAxis: { name: '直接連結數', nameLocation: 'middle', nameGap: 34, type: 'value', min: 0, nameTextStyle: { color: '#D7E7FF' }, axisLabel: { color: '#B8C7DF' }, axisLine: { lineStyle: { color: 'rgba(170,183,207,.42)' } }, splitLine: { lineStyle: { color: 'rgba(170,183,207,.16)' } } },
+      yAxis: { name: '中介中心性', nameLocation: 'middle', nameGap: 45, type: 'value', min: 0, nameTextStyle: { color: '#D7E7FF' }, axisLabel: { color: '#B8C7DF' }, axisLine: { lineStyle: { color: 'rgba(170,183,207,.42)' } }, splitLine: { lineStyle: { color: 'rgba(170,183,207,.16)' } } },
+      series: [{
+        type: 'scatter',
+        data: points,
+        emphasis: { scale: 1.25 },
+        markLine: {
+          silent: true,
+          lineStyle: { color: 'rgba(203,213,225,.44)', type: 'dashed' },
+          data: [{ xAxis: 2.5 }, { yAxis: 4 }]
+        }
+      }]
+    });
+  }
+
+  function renderFig7() {
+    const chart = initChart('fig7Chart');
+    const officialSources = DATA.sources.filter(s => s.official_status !== 'media_lead_only' && s.id !== 'src_user_seed_001');
+    const edgeRows = formalEdges.map(e => `${nodesById[e.source].name} → ${nodesById[e.target].name}｜${e.relation_label}`);
+    const xLabels = officialSources.map(s => s.short);
+    const sourceIndex = Object.fromEntries(officialSources.map((s, i) => [s.id, i]));
+    const data = [];
+    formalEdges.forEach((edge, y) => {
+      edge.source_ids.forEach(id => {
+        if (id in sourceIndex) data.push([sourceIndex[id], y, evidenceScore(edge.evidence_tier)]);
+      });
+    });
+    chart.setOption({
+      backgroundColor: chartBg,
+      tooltip: {
+        ...baseTooltip(),
+        formatter: params => {
+          const edge = formalEdges[params.value[1]];
+          const source = officialSources[params.value[0]];
+          return `<b>${edgeRows[params.value[1]]}</b><br/>來源：${source.short}<br/>證據：${edge.evidence_tier}<br/>關係：${edge.relation_label}`;
+        }
+      },
+      toolbox: commonToolbox(),
+      grid: { left: 210, right: 28, top: 80, bottom: 165 },
+      xAxis: { type: 'category', data: xLabels, axisLabel: { color: '#B8C7DF', rotate: 45, interval: 0, fontSize: 10 }, axisLine: { lineStyle: { color: 'rgba(170,183,207,.26)' } }, splitArea: { show: true, areaStyle: { color: ['rgba(255,255,255,.025)','rgba(255,255,255,.045)'] } } },
+      yAxis: { type: 'category', data: edgeRows, axisLabel: { color: '#D7E7FF', fontSize: 10 }, axisLine: { lineStyle: { color: 'rgba(170,183,207,.26)' } }, splitArea: { show: true, areaStyle: { color: ['rgba(255,255,255,.025)','rgba(255,255,255,.045)'] } } },
+      visualMap: { min: 0, max: 3, calculable: false, orient: 'horizontal', left: 'center', top: 24, textStyle: { color: '#B8C7DF' }, inRange: { color: ['#0B162A', '#62708A', '#3DA5FF', '#53D6A2'] }, text: ['E1 強', '無'] },
+      series: [{
+        type: 'heatmap',
+        data,
+        label: { show: true, formatter: p => p.value[2] === 3 ? 'E1' : (p.value[2] === 2 ? 'E2' : 'E3'), fontSize: 10, color: '#EAF2FF' },
+        itemStyle: { borderColor: 'rgba(255,255,255,.08)', borderWidth: 1 },
+        emphasis: { itemStyle: { shadowBlur: 12, shadowColor: 'rgba(61,165,255,.45)' } }
+      }]
+    });
+  }
+  function evidenceScore(tier) { return tier === 'E1' ? 3 : tier === 'E2' ? 2 : tier === 'E3' ? 1 : 0; }
+
+  function clusterMatrixOption(clusterNames) {
+    const selected = formalNodes.filter(n => clusterNames.includes(n.cluster));
+    const ids = selected.map(n => n.id);
+    const names = selected.map(n => n.name);
+    const idIndex = Object.fromEntries(ids.map((id, i) => [id, i]));
+    const data = [];
+    formalEdges.forEach(e => {
+      if (e.source in idIndex && e.target in idIndex) {
+        const score = ['context_only','affiliation_or_role','case_participation','material_transfer_or_intermediary','recruitment_or_development'].indexOf(e.layer) + 1;
+        data.push([idIndex[e.source], idIndex[e.target], score, e.id]);
+      }
+    });
+    return {
+      tooltip: {
+        ...baseTooltip(),
+        formatter: params => {
+          const e = formalEdges.find(x => x.id === params.value[3]);
+          if (!e) return '';
+          return edgeTip(e);
+        }
+      },
+      grid: { left: 116, right: 20, top: 26, bottom: 100 },
+      xAxis: { type: 'category', data: names, axisLabel: { rotate: 45, fontSize: 10, interval: 0 }, splitArea: { show: true } },
+      yAxis: { type: 'category', data: names, axisLabel: { fontSize: 10 }, splitArea: { show: true } },
+      visualMap: { min: 1, max: 5, show: false, inRange: { color: ['#A8B0BD','#2E8B57','#6B7280','#2166AC','#D33F49'] } },
+      series: [{
+        type: 'heatmap',
+        data,
+        label: { show: true, formatter: p => {
+          const e = formalEdges.find(x => x.id === p.value[3]);
+          return e ? e.relation_label.slice(0, 2) : '';
+        }, fontSize: 10, color: '#172033' },
+        itemStyle: { borderColor: '#fff', borderWidth: 1 },
+        emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(15,23,42,.20)' } }
+      }]
+    };
+  }
+
+  function renderFig8() {
+    function localGraphOption(clusterNames, extraIds = [], includePending = false) {
+      const selected = DATA.nodes.filter(n => (includePending || n.formal) && (clusterNames.includes(n.cluster) || extraIds.includes(n.id)));
+      const ids = new Set(selected.map(n => n.id));
+      const edges = DATA.edges.filter(e => (includePending || e.formal) && ids.has(e.source) && ids.has(e.target));
+      const clusterTitle = clusterNames[0] || '局部群集';
+      return {
+        backgroundColor: chartBg,
+        tooltip: baseTooltip(),
+        toolbox: commonToolbox(),
+        graphic: [
+          { type: 'text', left: 20, top: 20, style: { text: clusterTitle.replace('：', '｜'), fill: '#D7E7FF', font: 'bold 13px sans-serif' } },
+          { type: 'text', left: 20, top: 42, style: { text: `${selected.length} 個節點｜${edges.length} 條關係`, fill: '#9FB2CF', font: '12px sans-serif' } }
+        ],
+        series: [{
+          type: 'graph',
+          layout: 'circular',
+          roam: true,
+          draggable: true,
+          circular: { rotateLabel: false },
+          edgeSymbol: ['none', 'arrow'],
+          edgeSymbolSize: [0, 8],
+          data: selected.map(n => {
+            const point = graphNode(n);
+            point.symbolSize = includePending && !n.formal ? 28 : sizeForNode(n, 16, 32);
+            point.itemStyle.opacity = n.formal ? 1 : .38;
+            point.label = labelStyle('bottom');
+            return point;
+          }),
+          links: edges.map(graphLink),
+          labelLayout: { hideOverlap: true },
+          emphasis: { focus: 'adjacency' }
+        }]
+      };
+    }
+    initChart('fig8a').setOption(localGraphOption(['臺北軍訴3號：資料交付網絡']));
+    initChart('fig8b').setOption(localGraphOption(['金門金重訴1號：吸收網絡'], ['person_001']));
+    initChart('fig8c').setOption(localGraphOption(['向德恩跨案橋接'], ['person_006', 'case_003']));
+    initChart('fig8d').setOption(localGraphOption(['屈宏義背景登記', '張銘哲待補官方來源'], ['person_010'], true));
+  }
+
+  renderLayerControls();
+  renderFig1();
+  renderFig2();
+  renderFig3();
+  renderFig4();
+  renderFig5();
+  renderFig6();
+  renderFig7();
+  renderFig8();
+  window.addEventListener('resize', () => charts.forEach(chart => chart.resize()));
+  </script>
+</body>
+</html>
