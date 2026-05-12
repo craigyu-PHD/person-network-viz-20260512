@@ -2,6 +2,8 @@
 
 This repository publishes the interactive network visualization page for the research project.
 
+Site: https://craigyu-phd.github.io/person-network-viz-20260512/
+
 Published files are limited to the browser-ready figure package:
 
 - `index.html`
